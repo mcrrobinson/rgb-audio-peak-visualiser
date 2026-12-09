@@ -1,14 +1,13 @@
 import pyaudio
 import sys
 # import numpy as np
-import zmq
 import asyncio
-import aiozmq
 import yaml
-from socket import gethostbyname, gethostname
+import socket as sc
 import signal
 import audioop
 import struct
+from time import sleep
 
 class GetAudio:
     """ Sends volume over a socket.
@@ -60,7 +59,7 @@ class GetAudio:
         self.device_set = False
         self.device_info = {}
         self.default_frames = cfg["stream"]["defaultframes"] 
-        self.ip = gethostbyname(gethostname())
+        self.ip = cfg["RPC"]["ip"]
         self.port = cfg["RPC"]["port"]
         self.protocol = cfg["RPC"]["protocol"]
         self.chunk = cfg["stream"]["CHUNK"]
@@ -202,18 +201,25 @@ class GetAudio:
         return self.stream
 
     async def do(self, ip, port, protocol, stream, chunk):
-        self.rpc_stream = await aiozmq.stream.create_zmq_stream(
-            zmq_type=zmq.PUB, # pylint: disable=no-member
-            bind=protocol+'://'+str(ip)+':'+str(port),
-        )
+
+        # Send packet here...
+
+        # self.rpc_stream = await aiozmq.stream.create_zmq_stream(
+        #     zmq_type=zmq.PUB, # pylint: disable=no-member
+        #     bind=protocol+'://'+str(ip)+':'+str(port),
+        # )
 
         # Loop through reading the stream, 
+        sock = sc.socket(sc.AF_INET, sc.SOCK_DGRAM) # UDP
         while True:
-            # data = int(round(50*np.average(np.abs(np.frombuffer(stream.read(chunk),dtype=np.int16)))/2**16))
             data = audioop.rms(stream.read(chunk), 2)/10000
+            sock.sendto(bytearray(struct.pack('d', data)), (ip, port))
+            sleep(0.02)
+        #     # data = int(round(50*np.average(np.abs(np.frombuffer(stream.read(chunk),dtype=np.int16)))/2**16))
+            
 
-            # Writes the struct with 65000 as the highest value, easy.
-            self.rpc_stream.write([self.uuid.encode(), bytearray(struct.pack('d', data))])
+        #     # Writes the struct with 65000 as the highest value, easy.
+        #     self.rpc_stream.write([self.uuid.encode(), bytearray(struct.pack('d', data))])
 
     def main(self): 
         signal.signal(signal.SIGINT, self.signal_handler)

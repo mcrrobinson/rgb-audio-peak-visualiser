@@ -13,7 +13,8 @@ RPC:
   UUID: "A"
 
   # The port you have allowed the communication with in the firewall.
-  port: 5555
+  port: 4210
+  ip: "192.168.1.124"
 
   # Protocol for communication, this will be changed to UDP in the future.
-  protocol: "tcp"
+  protocol: "udp"
